@@ -28,13 +28,17 @@ Solo `storage/` deve essere scrivibile da PHP. Il codice deve essere leggibile d
 
 ## 2. Collega Nginx a PHP-FPM
 
-Usa [deploy/nginx.conf](deploy/nginx.conf) nel blocco `server` HTTPS del dominio. Adatta il socket alla versione di PHP-FPM installata, verificabile con `ls /run/php/`. Il file definisce già `root`, `index`, i limiti degli allegati e le regole `location`. Evita di duplicarli nello stesso blocco.
+Usa [deploy/nginx.conf](deploy/nginx.conf) nel blocco `server` HTTPS del dominio. Adatta i due percorsi root e il socket alla versione di PHP-FPM installata, verificabile con `ls /run/php/`. Il file definisce già `root`, `index`, i limiti degli allegati e le regole `location`. Evita di duplicarli nello stesso blocco.
 
 ```nginx
 include /var/www/vigna/deploy/nginx.conf;
 ```
 
-**Esponi solo `/var/www/vigna/public`**. La directory del progetto contiene configurazione e codice privati. Usa il reindirizzamento da HTTP a HTTPS. Se usi un proxy, configura sul server HTTPS e IP reali tramite proxy fidati per cookie sicuri e limiti di accesso.
+**Il file `index.php` nella root del progetto dirige il traffico.** Prima della configurazione invia a `/installa`, poi gestisce la pagina pubblica, il login e le rotte del gestionale. Nginx serve direttamente solo le risorse di `public/assets/` tramite `/assets/`. Usa tutte le regole del file incluso. Non impostare la radice web sulla cartella del progetto con un generico `try_files $uri`, perché potrebbe esporre i dati privati in `storage/`.
+
+Se il server usa già la configurazione precedente con radice `public/`, puoi mantenerla. Il file `public/index.php` inoltra le richieste allo stesso `index.php` principale. Dopo l'aggiornamento controlla che `/storage/config.json` e `/app/schema.sql` siano inaccessibili.
+
+Usa il reindirizzamento da HTTP a HTTPS. Se usi un proxy, configura sul server HTTPS e IP reali tramite proxy fidati per cookie sicuri e limiti di accesso.
 
 ```sh
 sudo nginx -t && sudo systemctl reload nginx
@@ -73,5 +77,5 @@ Usa **Scatta foto** o **Dalla galleria**. La fotocamera dipende dal dispositivo 
 
 - Conserva copie protette del database, comprese le foto, e di `storage/config.json`. Per MySQL puoi usare `mysqldump --single-transaction --hex-blob` con un account di backup. Verifica periodicamente il ripristino su un ambiente separato. Non caricare credenziali o backup su GitHub.
 - Il portale limita i tentativi di accesso per IP e richiede un token per ogni invio di modulo. Gestisci i permessi di accesso, i tempi di conservazione e le informative per dati degli operatori, posizioni, foto e dati pubblici prima della messa in servizio.
-- Esegui `php tests/check.php` per i controlli locali su numeri, GPS, checklist, password, recapiti, HTML e CSV. Verifica la sintassi con `find app bin public tests -name '*.php' -exec php -l {} \;`.
+- Esegui `php tests/check.php` per i controlli locali su numeri, GPS, checklist, password, recapiti, HTML e CSV. Verifica la sintassi con `find index.php app bin public tests -name '*.php' -exec php -l {} \;`.
 - Su un'installazione di prova controlla l'accesso con i due ruoli, l'aggiornamento della stessa scheda, l'esportazione e il blocco delle foto private dopo il logout. Verifica anche GPS e fotocamera sul telefono effettivo in HTTPS.
