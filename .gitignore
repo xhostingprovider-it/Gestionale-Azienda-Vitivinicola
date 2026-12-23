@@ -1,0 +1,6 @@
+/storage/*
+!/storage/.gitkeep
+.env
+*.sql.gz
+*.log
+.DS_Store
